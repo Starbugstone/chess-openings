@@ -38,10 +38,11 @@ bash tests/import/migrations-test.sh admin-test.php
 docker compose run --rm --no-deps frontend sh -c 'npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && cp -R dist/. /app/backend/public/'
 docker compose exec -T app php /app/tests/smoke.php
 docker compose exec -T app bash /app/scripts/test-acme.sh http://127.0.0.1
-for test_file in deploy-test.php health-test.php setup-test.php; do
+for test_file in deploy-test.php branch-routing-test.php health-test.php setup-test.php; do
   docker compose exec -T app php "/app/tests/o2switch/$test_file"
 done
 docker compose exec -T app bash /app/tests/o2switch/install-test.sh
+docker compose exec -T app bash /app/tests/o2switch/install-targets-test.sh
 docker compose exec -T app python3 /app/tests/o2switch/setup-terminal-test.py
 docker compose exec -T app bash /app/tests/deploy/prepare-test.sh
 docker compose exec -T app php /app/tests/deploy/production-test.php

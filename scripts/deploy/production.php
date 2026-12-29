@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 final class ProductionPreparation
 {
-    public static function validate(array $env): void
+    /** @param array $config The target's control/config.json; without one, production rules apply. */
+    public static function validate(array $env, array $config = []): void
     {
+        $preprod = ($config['branch'] ?? 'main') === 'develop';
+        if ($preprod !== (($env['SITE_STAGE'] ?? '') === 'preprod')) {
+            throw new RuntimeException('SITE_STAGE=preprod belongs to the develop target, and only to it.');
+        }
         if (($env['APP_ENV'] ?? '') !== 'prod' || ($env['APP_DEBUG'] ?? '') !== '0') {
             throw new RuntimeException('Production requires APP_ENV=prod and APP_DEBUG=0.');
         }
@@ -21,9 +26,10 @@ final class ProductionPreparation
         $mailHost = $mailer['host'] ?? '';
         $localSmtp = in_array(strtolower(trim($mailHost, '[]')), ['localhost', '127.0.0.1', '::1'], true);
         $sendmail = $allowLocal && ($mailer['scheme'] ?? '') === 'sendmail' && $mailHost === 'default';
-        if ($mailer === false || (!$sendmail && (!in_array($mailer['scheme'] ?? '', ['smtp', 'smtps'], true) || $mailHost === ''
+        $mailOff = $preprod && ($mailer['scheme'] ?? '') === 'null';
+        if (!$mailOff && ($mailer === false || (!$sendmail && (!in_array($mailer['scheme'] ?? '', ['smtp', 'smtps'], true) || $mailHost === ''
                 || ($localSmtp && !$allowLocal) || (self::placeholder($mailHost) && !($localSmtp && $allowLocal))))
-            || self::placeholder(rawurldecode(($mailer['user'] ?? '').($mailer['pass'] ?? '')))) {
+            || self::placeholder(rawurldecode(($mailer['user'] ?? '').($mailer['pass'] ?? ''))))) {
             throw new RuntimeException('Configure a real SMTP MAILER_DSN before deployment.');
         }
         preg_match('/^(?:[^<>]*<)?([^<>\s]+@[^<>\s]+)>?$/D', $env['MAIL_FROM'] ?? '', $sender);
@@ -35,6 +41,17 @@ final class ProductionPreparation
             || empty($database['host']) || empty($database['user']) || empty($database['pass']) || empty(trim($database['path'] ?? '', '/'))
             || self::placeholder($database['user']) || self::placeholder($database['pass']) || self::placeholder($database['path'])) {
             throw new RuntimeException('Configure the production MariaDB DATABASE_URL.');
+        }
+        if (!$preprod) return;
+        if (rtrim($env['DEFAULT_URI'], '/') !== ($config['url'] ?? '')) {
+            throw new RuntimeException('Preprod DEFAULT_URI must be the preprod site, or email links lead to production.');
+        }
+        if (!str_contains($database['user'], 'preprod') || !str_contains($database['path'], 'preprod')) {
+            throw new RuntimeException('Preprod needs its own database and user, both with "preprod" in the name.');
+        }
+        $recipient = $env['PREPROD_MAIL_RECIPIENT'] ?? '';
+        if (!$mailOff && (!filter_var($recipient, FILTER_VALIDATE_EMAIL) || self::placeholder($recipient))) {
+            throw new RuntimeException('Preprod SMTP needs PREPROD_MAIL_RECIPIENT, the only mailbox allowed to receive its email.');
         }
     }
 
@@ -90,11 +107,12 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
         [$script, $release, $shared] = $argv;
         require "$release/vendor/autoload.php";
         $env = (new Symfony\Component\Dotenv\Dotenv())->parse(file_get_contents("$shared/.env.local"), "$shared/.env.local");
-        ProductionPreparation::validate($env);
+        $config = dirname($shared).'/control/config.json';
+        ProductionPreparation::validate($env, is_file($config) ? json_decode(file_get_contents($config), true, 32, JSON_THROW_ON_ERROR) : []);
         ProductionPreparation::backup($env, $shared);
         echo "Production configuration validated; private database snapshot saved.\n";
     } catch (Throwable) {
-        fwrite(STDERR, "Production preparation refused: verify private configuration, SMTP/sender, HTTPS, random secret, dump client, database access and backup disk space. Migrations were not started.\n");
+        fwrite(STDERR, "Production preparation refused: verify private configuration, SMTP/sender, HTTPS, random secret, site stage (preprod also needs its own URL, database and test mailbox), dump client, database access and backup disk space. Migrations were not started.\n");
         exit(1);
     }
 }

@@ -58,7 +58,7 @@ English, French and Spanish are available through the header language button. Th
 | Automatic updates | **Weekly O2Switch/cPanel cron** calling `app:openings:sync` | Symfony PHP fetches, validates and applies Lichess updates; app refreshes catalogue version |
 | Testing | **Vitest**, **Playwright**, **PHPUnit** | Opening graph validation and end-to-end training flows |
 | Local development | **Docker Compose**: PHP/Apache + Composer, Vue/Vite, MariaDB, local email capture | Container-based setup/build/tests; Vite proxies same-origin API requests |
-| Deployment | Existing **O2Switch host-pull template** | Every main push with successful CI becomes eligible; host builds with Composer/Node and activates PHP/static assets |
+| Deployment | Existing **O2Switch host-pull template** | Every `main` push with successful CI becomes eligible for production, and every `develop` push for [preprod](docs/PREPROD.md); host builds with Composer/Node and activates PHP/static assets |
 | Licence | **GPLv3** (GPL-3.0-only for this project's code) | Lichess opening data is separately CC0; honour third-party notices |
 
 See the full [engineering plan](docs/IMPLEMENTATION_PLAN.md) for architecture, proposed SQL schema, importer stages, endpoints, test cases, security/GDPR and execution milestones.
@@ -200,7 +200,7 @@ Combined release verification on 2026-10-16: `CHECK_REUSE_SERVICES=1 bash script
 
 ## Automatic deployment
 
-Reuse [Starbugstone/test-auto-deploy](https://github.com/Starbugstone/test-auto-deploy) and its current **host-pull** flow. Every push to `main` runs CI. An O2Switch cron poller checks for successful push CI on that exact commit, fetches it, installs locked dependencies, builds Vue with Node/npm, prepares the database/cache and switches to a verified release. Apache/PHP serves the result; no persistent Node server is needed. Failed builds keep the previous code active; health failures restore it. Retain three successful releases and treat database recovery separately from code rollback.
+Reuse [Starbugstone/test-auto-deploy](https://github.com/Starbugstone/test-auto-deploy) and its current **host-pull** flow. **`develop` deploys to preprod and `main` to production.** Pull requests target `develop`; [PREPROD.md](docs/PREPROD.md) covers both targets, how they stay separate and how to install them. Every push to either branch runs CI. Each target's O2Switch cron poller checks for successful push CI on that exact commit, fetches it, installs locked dependencies, builds Vue with Node/npm, prepares the database/cache and switches to a verified release. Apache/PHP serves the result; no persistent Node server is needed. Failed builds keep the previous code active; health failures restore it. Retain three successful releases and treat database recovery separately from code rollback.
 
 The owner has deployed the target. Repository setup examples start the controller disabled; preserve the host’s working private configuration when updating it. Project preparation preserves shared sessions/logs and runs the tested **schema -> first pinned catalogue import -> lesson data migrations** bootstrap before cache warmup. Later deployments retain the active source catalogue. See [template provenance and setup](docs/DEPLOYMENT_TEMPLATE.md). Enable polling after staging verification. The separate PHP-only weekly refresh command exists; install its cron only after deployed verification.
 
