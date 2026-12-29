@@ -214,7 +214,7 @@ class HostingDeployer
         $completed = false;
         try {
             if ($this->config['report_github'] ?? false) {
-                $deployment = $this->github('/deployments', ['ref' => $sha, 'auto_merge' => false, 'required_contexts' => [], 'environment' => 'production', 'description' => 'o2switch server build'])['id'];
+                $deployment = $this->github('/deployments', ['ref' => $sha, 'auto_merge' => false, 'required_contexts' => [], 'environment' => $this->config['branch'] === 'main' ? 'production' : 'preprod', 'description' => 'o2switch server build'])['id'];
                 $this->report($deployment, 'in_progress');
             }
             $this->build($sha, $id);
@@ -504,7 +504,7 @@ class HostingDeployer
     protected function run(array $command, bool $capture = false, ?string $cwd = null): string
     {
         $environment = getenv();
-        foreach (['APP_SECRET', 'DATABASE_URL', 'MAILER_DSN', 'MAIL_FROM', 'DEFAULT_URI', 'ALLOW_LOCAL_MAIL_TRANSPORT', 'GITHUB_TOKEN', 'GH_TOKEN'] as $key) unset($environment[$key]);
+        foreach (['APP_SECRET', 'DATABASE_URL', 'MAILER_DSN', 'MAIL_FROM', 'DEFAULT_URI', 'ALLOW_LOCAL_MAIL_TRANSPORT', 'SITE_STAGE', 'PREPROD_MAIL_RECIPIENT', 'GITHUB_TOKEN', 'GH_TOKEN'] as $key) unset($environment[$key]);
         $environment['APP_ENV'] = 'prod';
         $environment['APP_DEBUG'] = '0';
         $environment['GIT_TERMINAL_PROMPT'] = '0';

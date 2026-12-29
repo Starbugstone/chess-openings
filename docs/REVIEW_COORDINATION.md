@@ -701,3 +701,7 @@ Re-reserving the phase-6 files (same list as above) for this amendment. King's I
   - frontend Prettier/ESLint/typecheck and 245 Vitest tests
 
 The amended commit goes to PR #17. The PR is merged after exact-head CI passes.
+
+## Preprod target — Claude (Opus), 2026-12-29
+
+The owner is moving personal projects to `develop` = preprod and `main` = production. `develop` was created at `main` (`5f3c9d0`). Branch `feature/preprod-target` in a separate clone owns the CI triggers, `scripts/{deploy,o2switch}`, their tests, `backend/public/.htaccess`, `PreprodMailSubscriber`, [PREPROD.md](PREPROD.md) and the deployment paragraphs of README/AGENTS/plan. No gameplay, schema, host or production change. **Reservations are released when the pull request merges into `develop`.**

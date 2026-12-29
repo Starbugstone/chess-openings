@@ -12,7 +12,7 @@ if [[ $(stat -c %a "$shared_dir/.env.local") != 600 ]]; then
   exit 1
 fi
 # Private shared configuration is the only source for production secrets and origin.
-unset APP_SECRET DATABASE_URL MAILER_DSN MAIL_FROM DEFAULT_URI ALLOW_LOCAL_MAIL_TRANSPORT
+unset APP_SECRET DATABASE_URL MAILER_DSN MAIL_FROM DEFAULT_URI ALLOW_LOCAL_MAIL_TRANSPORT SITE_STAGE PREPROD_MAIL_RECIPIENT
 script_dir=$(cd "$(dirname "$0")" && pwd)
 "$php_bin" "$script_dir/production.php" "$release_dir" "$shared_dir"
 ln -s "$shared_dir/.env.local" "$release_dir/.env.local"

@@ -729,7 +729,7 @@ O2Switch weekly opening cron -> current/bin/console app:openings:sync
                                (PHP only; updates catalogue, not code or lessons)
 ```
 
-CI validates pull requests and main pushes, without uploading build archives. A host-side poll checks approximately once a minute; delivery therefore includes CI time, polling delay and host build time. Only a successful **push** run of the configured workflow for the exact current `main` SHA qualifies. Retain the template's final SHA/CI recheck, build lock/time limit, failed-attempt tracking, explicit retry and rollback behaviour. Once enabled, ordinary qualifying updates deploy without a manual approval step.
+The flow above is production's. Preprod runs the same one for `develop` in its own installation ([PREPROD.md](PREPROD.md)). CI validates pull requests and pushes to both branches, without uploading build archives. A host-side poll checks approximately once a minute; delivery therefore includes CI time, polling delay and host build time. Only a successful **push** run of the configured workflow for the exact current `main` SHA qualifies. Retain the template's final SHA/CI recheck, build lock/time limit, failed-attempt tracking, explicit retry and rollback behaviour. Once enabled, ordinary qualifying updates deploy without a manual approval step.
 
 ### 14.2 One-time host setup (pending)
 

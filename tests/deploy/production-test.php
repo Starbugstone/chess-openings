@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require __DIR__.'/../../scripts/deploy/production.php';
 require __DIR__.'/../../scripts/o2switch/deploy.php';
+require __DIR__.'/../../scripts/o2switch/target.php';
 
 function assertProduction(bool $condition, string $message): void
 {
@@ -24,6 +25,26 @@ foreach (['APP_SECRET' => 'local-development-only', 'APP_ENV' => 'dev', 'APP_DEB
     try { ProductionPreparation::validate(array_replace($env, [$key => $value])); throw new LogicException("Expected invalid $key rejection"); }
     catch (RuntimeException) {}
 }
+// Preprod: its own origin, database and mailbox. Neither target accepts the other's environment.
+$config = ChessTarget::config('preprod', '/home/account/apps/chess-openings-preprod', PHP_BINARY);
+$preprod = array_replace($env, ['SITE_STAGE' => 'preprod', 'DEFAULT_URI' => $config['url'], 'DATABASE_URL' => 'mysql://acct_chesspreprod:safe@localhost:3306/acct_chesspreprod?charset=utf8mb4', 'MAILER_DSN' => 'null://null']);
+ProductionPreparation::validate($preprod, $config);
+ProductionPreparation::validate(array_replace($preprod, ['MAILER_DSN' => $env['MAILER_DSN'], 'PREPROD_MAIL_RECIPIENT' => 'tester@chess-club.fr']), $config);
+ProductionPreparation::validate($env, ['branch' => 'main', 'url' => 'https://chess-club.fr']);
+foreach ([
+    'production environment on preprod' => [$env, $config],
+    'preprod environment on production' => [$preprod, ['branch' => 'main', 'url' => $config['url']]],
+    'preprod environment without a target configuration' => [$preprod, []],
+    'production origin' => [array_replace($preprod, ['DEFAULT_URI' => 'https://chessopening.starbugstone.com']), $config],
+    'production database' => [array_replace($preprod, ['DATABASE_URL' => 'mysql://acct_chesspreprod:safe@localhost:3306/acct_chess']), $config],
+    'production database user' => [array_replace($preprod, ['DATABASE_URL' => 'mysql://acct_chess:safe@localhost:3306/acct_chesspreprod']), $config],
+    'SMTP without a test mailbox' => [array_replace($preprod, ['MAILER_DSN' => $env['MAILER_DSN']]), $config],
+] as $case => [$candidate, $target]) {
+    try { ProductionPreparation::validate($candidate, $target); throw new LogicException("Expected refusal: $case"); }
+    catch (RuntimeException) {}
+}
+$template = file_get_contents(__DIR__.'/../../scripts/o2switch/preprod.env.example');
+assertProduction(str_contains($template, "\nDEFAULT_URI=$config[url]\n"), 'The preprod environment template must match its target');
 $root = sys_get_temp_dir().'/chess-production-'.bin2hex(random_bytes(6));
 mkdir($root, 0700);
 try {
