@@ -54,6 +54,8 @@ curl -sI https://preprod.chessopening.starbugstone.com/api/health   # X-Release-
 bash "$ROOT/control/run.sh" "$PHP" enable
 ```
 
+If `check` reports `Cannot start build command`, this PHP build looks for `node` in the caller's `PATH`. Run `export PATH=NODE_BIN_DIR:$PATH` first, and put `PATH=NODE_BIN_DIR:/usr/local/bin:/usr/bin:/bin` in front of `/bin/bash` in the cron line, using `node_bin_dir` from `config.json`.
+
 `run.sh` writes to `logs/cron.log`, not to the terminal. The first deployment also imports the pinned opening catalogue. If a deployment fails, fix the cause and run the same command with `retry`: the controller never retries a commit by itself.
 
 Add one cron job, every minute:
