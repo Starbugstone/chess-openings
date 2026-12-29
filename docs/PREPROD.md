@@ -11,6 +11,16 @@
 | Email | none, or one test mailbox | real |
 | Cron | deployment polling only | deployment polling, plus the weekly catalogue and daily privacy jobs |
 
+## Current state
+
+Checked on 29 December 2026:
+
+- **Preprod is live** and follows `develop`. Its first deployment was `940737a`. `/api/health` returns 200 with the deployed commit in `X-Release-Id`, pages send `X-Robots-Tag: noindex, nofollow`, and the opening catalogue loads from preprod's own database. The every-minute cron job is fetching.
+- **Email is off**, so nobody can register on preprod. Registration, account emails, sign-in and rollback have not been tested there.
+- **Production is unchanged.** It still runs `main` at `5f3c9d0`. Promoting `develop` needs the owner's explicit approval.
+
+## How changes move
+
 Work goes into `develop` through a pull request. Promoting to production is a pull request from `develop` to `main`, merged with a merge commit. Nothing else goes to `main`.
 
 Both targets use the same controller. Every minute it fetches its own branch and deploys the newest commit once the `ci.yml` **push** run for that exact commit **on that branch** has succeeded. `develop` and `main` can point at the same commit: each still needs its own run.
