@@ -61,7 +61,8 @@ if (!in_array('no-cache', $headers['cache-control'] ?? [], true)
 }
 $robots = static fn (string $path, string $host): array => $client->request('GET', $base.$path, ['headers' => ['Host' => $host]])->getHeaders(false)['x-robots-tag'] ?? [];
 foreach (['/', '/openings', '/api/health', '/api/missing'] as $path) {
-    if (['noindex, nofollow'] !== $robots($path, 'preprod.chessopening.starbugstone.com') || [] !== $robots($path, 'chessopening.starbugstone.com')) {
+    // In debug mode Symfony adds its own plain "noindex" to API responses, so look for Apache's exact value.
+    if (!in_array('noindex, nofollow', $robots($path, 'preprod.chessopening.starbugstone.com'), true) || in_array('noindex, nofollow', $robots($path, 'chessopening.starbugstone.com'), true)) {
         throw new RuntimeException('Search engines must be kept out of preprod, and only preprod: '.$path);
     }
 }
