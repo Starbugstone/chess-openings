@@ -705,3 +705,7 @@ The amended commit goes to PR #17. The PR is merged after exact-head CI passes.
 ## Preprod target — Claude (Opus), 2026-12-29
 
 The owner is moving personal projects to `develop` = preprod and `main` = production. `develop` was created at `main` (`5f3c9d0`). Branch `feature/preprod-target` in a separate clone owns the CI triggers, `scripts/{deploy,o2switch}`, their tests, `backend/public/.htaccess`, `PreprodMailSubscriber`, [PREPROD.md](PREPROD.md) and the deployment paragraphs of README/AGENTS/plan. No gameplay, schema, host or production change. **Released:** PR #62 merged into `develop` on 2026-12-29, and preprod is live. See [PREPROD.md](PREPROD.md#current-state).
+
+## Deployment controller: links and logs — Claude (Opus), 2026-12-30
+
+The owner asked for this fix in every project that uses the controller. Branch `fix/hosting-links-and-logs`, in a separate clone, owns only `scripts/o2switch/deploy.php`, `tests/o2switch/deploy-test.php`, one paragraph of [DEPLOYMENT_TEMPLATE.md](DEPLOYMENT_TEMPLATE.md) and this section. No other reservation covered these files. The build recipe, gameplay, schema and host are unchanged. **Released** once the pull request is open.
